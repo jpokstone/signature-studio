@@ -1,0 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  :root {
+    --background: 40 20% 96%; --foreground: 40 8% 15%; --card: 0 0% 100%; --card-foreground: 40 8% 15%;
+    --primary: 40 8% 20%; --primary-foreground: 40 20% 96%; --secondary: 36 22% 60%; --secondary-foreground: 0 0% 100%;
+    --muted: 40 15% 92%; --muted-foreground: 40 8% 45%; --accent: 36 22% 60%; --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%; --destructive-foreground: 210 40% 98%; --border: 40 15% 88%; --input: 40 15% 88%;
+    --ring: 36 22% 60%; --radius: 0.75rem;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground; }
+}
