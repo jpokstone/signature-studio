@@ -9,6 +9,7 @@ import { SignatureForm } from "@/components/signature/SignatureForm";
 import { SignaturePreview } from "@/components/signature/SignaturePreview";
 import { generateSignatureHtml } from "@/lib/generateHtml";
 import { LOGO_FULL } from "@/lib/logos";
+import { isOld, moveOldImage } from "@/lib/oldStorage";
 import { DEFAULT_DATA, THEMES, type Layout, type SignatureData } from "@/lib/types";
 
 const K = { form: "signature_generator_form", theme: "signature_generator_theme", layout: "signature_generator_layout" };
@@ -23,6 +24,23 @@ export default function Index() {
   useEffect(() => localStorage.setItem(K.form, JSON.stringify(data)), [data]);
   useEffect(() => localStorage.setItem(K.theme, JSON.stringify(theme.id)), [theme]);
   useEffect(() => localStorage.setItem(K.layout, JSON.stringify(layout)), [layout]);
+
+  const [moving, setMoving] = useState(() => isOld(data.headshotUrl) || isOld(data.logoUrl));
+  const moveStarted = useRef(false);
+  useEffect(() => {
+    if (!moving || moveStarted.current) return;
+    moveStarted.current = true;
+    const move = async (key: "headshotUrl" | "logoUrl") => {
+      const old = data[key];
+      if (!isOld(old)) return;
+      const url = await moveOldImage(old);
+      setData((d) => (d[key] === old ? { ...d, [key]: url } : d));
+    };
+    Promise.allSettled([move("headshotUrl"), move("logoUrl")]).then((r) => {
+      if (r.some((x) => x.status === "rejected")) toast.error("Your saved photo or logo couldn't be brought over. Please upload it again.");
+      setMoving(false);
+    });
+  }, [moving, data]);
 
   const reset = useCallback(() => {
     if (!window.confirm("This will clear your saved progress. Are you sure?")) return;
@@ -62,8 +80,8 @@ export default function Index() {
           </div>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={reset} className="text-muted-foreground"><RotateCcw className="w-4 h-4 mr-1" /> Start Over</Button>
-            <Button variant="outline" size="sm" onClick={copyHtml}><Copy className="w-4 h-4 mr-1" /> Copy HTML</Button>
-            <Button variant="outline" size="sm" onClick={exportHtml}><Code className="w-4 h-4 mr-1" /> Export HTML</Button>
+            <Button variant="outline" size="sm" onClick={copyHtml} disabled={moving}><Copy className="w-4 h-4 mr-1" /> Copy HTML</Button>
+            <Button variant="outline" size="sm" onClick={exportHtml} disabled={moving}><Code className="w-4 h-4 mr-1" /> Export HTML</Button>
             <Button size="sm" onClick={exportPng} className="bg-primary text-primary-foreground hover:bg-primary/90"><Download className="w-4 h-4 mr-1" /> Export PNG</Button>
           </div>
         </div>
