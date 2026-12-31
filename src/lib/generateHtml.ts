@@ -1,19 +1,15 @@
 import { PUBLIC_BASE } from "@/config";
-import { TITLE_COLOR, iconColor, logoFor, textColor } from "./logos";
+import { CONTACT_ICON_DIR, type Ink } from "./contactIcons";
+import { TITLE_COLOR, isDark, logoFor, textColor } from "./logos";
 import { contactSegments, withProtocol, type ContactKey } from "./links";
 import { SOCIAL_ICON_DIR } from "./socialIcons";
 import type { Layout, SignatureData, SocialKey, SocialLinks, Theme } from "./types";
 
-type Icon = (size: number, color: string) => string;
-const svg = (body: string): Icon => (s, c) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;display:inline-block;">${body}</svg>`;
+type Icon = (size: number, ink: Ink) => string;
+const icon = (key: ContactKey): Icon => (s, ink) =>
+  `<img src="${PUBLIC_BASE}/${CONTACT_ICON_DIR}/${key}-${ink}.png" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;vertical-align:middle;display:inline-block;" />`;
 
-const icons = {
-  phone: svg('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>'),
-  mail: svg('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'),
-  globe: svg('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'),
-  mapPin: svg('<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'),
-};
+const icons = { phone: icon("phone"), mail: icon("email"), globe: icon("website"), mapPin: icon("address") };
 
 const SOCIAL_KEYS: SocialKey[] = ["linkedin", "facebook", "instagram", "twitter", "youtube"];
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -36,7 +32,7 @@ const socialRow = (links: SocialLinks) => {
     : "";
 };
 
-const contactRow = (icon: Icon, key: ContactKey, value: string, ic: string, tc: string, size = 13) =>
+const contactRow = (icon: Icon, key: ContactKey, value: string, ic: Ink, tc: string, size = 13) =>
   value
     ? `<tr><td style="padding:2px 6px 2px 0;vertical-align:middle;line-height:1;">${icon(size, ic)}</td><td style="padding:2px 0;font-size:12px;color:${tc};line-height:1.8;white-space:nowrap;">${linked(key, value, tc)}</td></tr>`
     : "";
@@ -44,7 +40,7 @@ const contactRow = (icon: Icon, key: ContactKey, value: string, ic: string, tc: 
 export function generateSignatureHtml(e: SignatureData, t: Theme, layout: Layout): string {
   const n = t.backgroundColor;
   const s = textColor(n);
-  const o = iconColor(n);
+  const o: Ink = isDark(n) ? "light" : "dark";
   const i = (e.logoSize || 100) / 100;
   const a = e.headshotUrl;
   const l = logoFor(e.logoUrl, n);
