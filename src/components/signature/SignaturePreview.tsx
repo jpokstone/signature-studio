@@ -1,5 +1,7 @@
-import { forwardRef, type CSSProperties, type ReactNode } from "react";
-import { Globe, Instagram, Linkedin, Mail, MapPin, Phone, Twitter, Youtube, type LucideIcon } from "lucide-react";
+import { forwardRef, type CSSProperties } from "react";
+import { Globe, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { contactSegments, withProtocol, type ContactKey } from "@/lib/links";
+import { SOCIAL_ICONS } from "@/lib/socialIcons";
 import { SOCIAL_COLOR, TITLE_COLOR, iconColor, logoFor, textColor } from "@/lib/logos";
 import type { Layout, SignatureData, SocialKey, SocialLinks, Theme } from "@/lib/types";
 
@@ -11,22 +13,22 @@ const Ico = ({ I, bg, size }: { I: LucideIcon; bg: string; size: number }) => (
     <I size={size} color={iconColor(bg)} />
   </span>
 );
-const FacebookIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={SOCIAL_COLOR} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-  </svg>
+const Linked = ({ k, value }: { k: ContactKey; value: string }) => (
+  <>{contactSegments(k, value).map(({ text, href }, i) => href
+    ? <a key={i} href={href} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{text}</a>
+    : text)}</>
 );
-const st = { width: 16, height: 16, color: SOCIAL_COLOR };
-const SOCIAL: [SocialKey, ReactNode][] = [
-  ["linkedin", <Linkedin style={st} />], ["facebook", <FacebookIcon />], ["instagram", <Instagram style={st} />],
-  ["twitter", <Twitter style={st} />], ["youtube", <Youtube style={st} />],
-];
+const SOCIAL_KEYS: SocialKey[] = ["linkedin", "facebook", "instagram", "twitter", "youtube"];
 const Social = ({ links }: { links: SocialLinks }) => {
-  const used = SOCIAL.filter(([k]) => links[k]);
+  const used = SOCIAL_KEYS.filter((k) => links[k]);
   if (!used.length) return null;
   return (
     <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
-      {used.map(([k, icon]) => <a key={k} href={links[k]} target="_blank" rel="noopener noreferrer">{icon}</a>)}
+      {used.map((k) => (
+        <a key={k} href={withProtocol(links[k].trim())} target="_blank" rel="noopener noreferrer" aria-label={k}>
+          <svg width="20" height="20" viewBox="0 0 48 48" style={{ display: "block", color: SOCIAL_COLOR }} dangerouslySetInnerHTML={{ __html: SOCIAL_ICONS[k] }} />
+        </a>
+      ))}
     </div>
   );
 };
@@ -36,9 +38,9 @@ const Photo = ({ src, size, radius, style }: { src: string; size: number; radius
 const Logo = ({ d, bg, w, style }: { d: SignatureData; bg: string; w: number; style?: CSSProperties }) => (
   <img src={logoFor(d.logoUrl, bg)} alt="" style={{ width: w * (d.logoSize / 100), height: "auto", ...style, objectFit: "contain" }} />
 );
-const CONTACT: [keyof SignatureData, LucideIcon][] = [["phone", Phone], ["email", Mail], ["website", Globe], ["address", MapPin]];
+const CONTACT: [ContactKey, LucideIcon][] = [["phone", Phone], ["email", Mail], ["website", Globe], ["address", MapPin]];
 const Lines = ({ d, bg }: { d: SignatureData; bg: string }) => (
-  <>{CONTACT.map(([k, I]) => d[k] ? <div key={k}><Ico I={I} bg={bg} size={13} />{d[k] as string}</div> : null)}</>
+  <>{CONTACT.map(([k, I]) => d[k] ? <div key={k}><Ico I={I} bg={bg} size={13} /><Linked k={k} value={d[k]} /></div> : null)}</>
 );
 const Company = ({ d, bg }: { d: SignatureData; bg: string }) =>
   d.company ? <div style={{ fontSize: "13px", color: textColor(bg), fontWeight: 600, marginTop: "2px" }}>{d.company}</div> : null;
@@ -87,7 +89,7 @@ const Compact = forwardRef<HTMLDivElement, P>(({ data: d, theme }, ref) => {
           {d.title && <span style={{ fontSize: "12px", color: TITLE_COLOR, textTransform: "uppercase" }}>{" | "}{d.title}</span>}
           {d.company && <span style={{ fontSize: "12px", color: textColor(bg), fontWeight: 600 }}>{" · "}{d.company}</span>}
           <div style={{ fontSize: "11px", color: textColor(bg), marginTop: "4px", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            {CONTACT.slice(0, 3).map(([k, I]) => d[k] ? <span key={k}><Ico I={I} bg={bg} size={11} />{d[k] as string}</span> : null)}
+            {CONTACT.slice(0, 3).map(([k, I]) => d[k] ? <span key={k}><Ico I={I} bg={bg} size={11} /><Linked k={k} value={d[k]} /></span> : null)}
           </div>
           <Social links={d.socialLinks} />
         </td>
@@ -111,9 +113,9 @@ const Modern = forwardRef<HTMLDivElement, P>(({ data: d, theme }, ref) => {
       </div>
       <div style={{ height: "2px", background: `linear-gradient(90deg, ${theme.primaryColor}, ${theme.secondaryColor})`, borderRadius: "2px" }} />
       <div style={{ display: "flex", gap: "20px", marginTop: "12px", fontSize: "12px", color: textColor(bg), flexWrap: "wrap" }}>
-        {CONTACT.slice(0, 3).map(([k, I]) => d[k] ? <span key={k} style={{ display: "inline-flex", alignItems: "center" }}><Ico I={I} bg={bg} size={13} />{d[k] as string}</span> : null)}
+        {CONTACT.slice(0, 3).map(([k, I]) => d[k] ? <span key={k} style={{ display: "inline-flex", alignItems: "center" }}><Ico I={I} bg={bg} size={13} /><Linked k={k} value={d[k]} /></span> : null)}
       </div>
-      {d.address && <div style={{ fontSize: "11px", color: TITLE_COLOR, marginTop: "6px", display: "flex", alignItems: "center" }}><Ico I={MapPin} bg={bg} size={12} />{d.address}</div>}
+      {d.address && <div style={{ fontSize: "11px", color: TITLE_COLOR, marginTop: "6px", display: "flex", alignItems: "center" }}><Ico I={MapPin} bg={bg} size={12} /><Linked k="address" value={d.address} /></div>}
       <Social links={d.socialLinks} />
     </div>
   );

@@ -1,5 +1,7 @@
 import { PUBLIC_BASE } from "@/config";
 import { TITLE_COLOR, iconColor, logoFor, textColor } from "./logos";
+import { contactSegments, withProtocol, type ContactKey } from "./links";
+import { SOCIAL_ICON_DIR } from "./socialIcons";
 import type { Layout, SignatureData, SocialKey, SocialLinks, Theme } from "./types";
 
 type Icon = (size: number, color: string) => string;
@@ -14,18 +16,29 @@ const icons = {
 };
 
 const SOCIAL_KEYS: SocialKey[] = ["linkedin", "facebook", "instagram", "twitter", "youtube"];
-const withProtocol = (u: string) => (!u || /^https?:\/\//i.test(u) ? u : `https://${u}`);
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// The color is set on both the link and an inner span because some mail apps (Outlook in particular)
+// recolor the <a> itself. Linking phones and addresses also stops apps from auto-linking them in blue.
+const linked = (key: ContactKey, value: string, color: string) =>
+  contactSegments(key, value)
+    .map(({ text, href }) =>
+      href
+        ? `<a href="${attr(href)}" target="_blank" rel="noopener noreferrer" style="color:${color};text-decoration:none;"><span style="color:${color};text-decoration:none;">${text}</span></a>`
+        : text,
+    )
+    .join("");
 
 const socialRow = (links: SocialLinks) => {
   const used = SOCIAL_KEYS.filter((k) => links[k]);
   return used.length
-    ? `<div style="margin-top:8px;">${used.map((k) => `<a href="${withProtocol(links[k])}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;margin-right:8px;"><img src="${PUBLIC_BASE}/social%2F${k}.png" alt="${k}" width="20" height="20" style="width:20px;height:20px;display:inline-block;vertical-align:middle;" /></a>`).join("")}</div>`
+    ? `<div style="margin-top:8px;">${used.map((k) => `<a href="${attr(withProtocol(links[k].trim()))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;margin-right:8px;"><img src="${PUBLIC_BASE}/${SOCIAL_ICON_DIR}/${k}.png" alt="${k}" width="20" height="20" style="width:20px;height:20px;display:inline-block;vertical-align:middle;" /></a>`).join("")}</div>`
     : "";
 };
 
-const contactRow = (icon: Icon, value: string, ic: string, tc: string, size = 13) =>
+const contactRow = (icon: Icon, key: ContactKey, value: string, ic: string, tc: string, size = 13) =>
   value
-    ? `<tr><td style="padding:2px 6px 2px 0;vertical-align:middle;line-height:1;">${icon(size, ic)}</td><td style="padding:2px 0;font-size:12px;color:${tc};line-height:1.8;white-space:nowrap;">${value}</td></tr>`
+    ? `<tr><td style="padding:2px 6px 2px 0;vertical-align:middle;line-height:1;">${icon(size, ic)}</td><td style="padding:2px 0;font-size:12px;color:${tc};line-height:1.8;white-space:nowrap;">${linked(key, value, tc)}</td></tr>`
     : "";
 
 export function generateSignatureHtml(e: SignatureData, t: Theme, layout: Layout): string {
@@ -35,7 +48,7 @@ export function generateSignatureHtml(e: SignatureData, t: Theme, layout: Layout
   const i = (e.logoSize || 100) / 100;
   const a = e.headshotUrl;
   const l = logoFor(e.logoUrl, n);
-  const rows = `${contactRow(icons.phone, e.phone, o, s)}${contactRow(icons.mail, e.email, o, s)}${contactRow(icons.globe, e.website, o, s)}${contactRow(icons.mapPin, e.address, o, s)}`;
+  const rows = `${contactRow(icons.phone, "phone", e.phone, o, s)}${contactRow(icons.mail, "email", e.email, o, s)}${contactRow(icons.globe, "website", e.website, o, s)}${contactRow(icons.mapPin, "address", e.address, o, s)}`;
   const c = `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows}</table>`;
   const u = socialRow(e.socialLinks);
   const d = `<div style="font-size:18px;font-weight:700;color:${s};font-family:'Inter',Arial,sans-serif;">${e.fullName || "Your Name"}</div>`;
@@ -48,7 +61,6 @@ export function generateSignatureHtml(e: SignatureData, t: Theme, layout: Layout
     return l ? `<td style="padding-left:${p};vertical-align:${v};"><img src="${l}" alt="" width="${w}" style="width:${w}px;height:auto;display:block;" /></td>` : "";
   };
 
-  // Whitespace below matches the original app's output exactly.
   let x = "";
   switch (layout) {
     case "horizontal":
@@ -85,9 +97,9 @@ export function generateSignatureHtml(e: SignatureData, t: Theme, layout: Layout
             <div style="margin-top:4px;">
               <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
                 <tr>
-                  ${e.phone ? `<td style="font-size:11px;color:${s};padding-right:12px;white-space:nowrap;vertical-align:middle;">${icons.phone(11, o)} ${e.phone}</td>` : ""}
-                  ${e.email ? `<td style="font-size:11px;color:${s};padding-right:12px;white-space:nowrap;vertical-align:middle;">${icons.mail(11, o)} ${e.email}</td>` : ""}
-                  ${e.website ? `<td style="font-size:11px;color:${s};white-space:nowrap;vertical-align:middle;">${icons.globe(11, o)} ${e.website}</td>` : ""}
+                  ${e.phone ? `<td style="font-size:11px;color:${s};padding-right:12px;white-space:nowrap;vertical-align:middle;">${icons.phone(11, o)} ${linked("phone", e.phone, s)}</td>` : ""}
+                  ${e.email ? `<td style="font-size:11px;color:${s};padding-right:12px;white-space:nowrap;vertical-align:middle;">${icons.mail(11, o)} ${linked("email", e.email, s)}</td>` : ""}
+                  ${e.website ? `<td style="font-size:11px;color:${s};white-space:nowrap;vertical-align:middle;">${icons.globe(11, o)} ${linked("website", e.website, s)}</td>` : ""}
                 </tr>
               </table>
             </div>
@@ -112,12 +124,12 @@ export function generateSignatureHtml(e: SignatureData, t: Theme, layout: Layout
         <tr><td colspan="3">
           <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
             <tr>
-              ${e.phone ? `<td style="font-size:12px;color:${s};padding-right:20px;white-space:nowrap;vertical-align:middle;">${icons.phone(13, o)} ${e.phone}</td>` : ""}
-              ${e.email ? `<td style="font-size:12px;color:${s};padding-right:20px;white-space:nowrap;vertical-align:middle;">${icons.mail(13, o)} ${e.email}</td>` : ""}
-              ${e.website ? `<td style="font-size:12px;color:${s};white-space:nowrap;vertical-align:middle;">${icons.globe(13, o)} ${e.website}</td>` : ""}
+              ${e.phone ? `<td style="font-size:12px;color:${s};padding-right:20px;white-space:nowrap;vertical-align:middle;">${icons.phone(13, o)} ${linked("phone", e.phone, s)}</td>` : ""}
+              ${e.email ? `<td style="font-size:12px;color:${s};padding-right:20px;white-space:nowrap;vertical-align:middle;">${icons.mail(13, o)} ${linked("email", e.email, s)}</td>` : ""}
+              ${e.website ? `<td style="font-size:12px;color:${s};white-space:nowrap;vertical-align:middle;">${icons.globe(13, o)} ${linked("website", e.website, s)}</td>` : ""}
             </tr>
           </table>
-          ${e.address ? `<div style="font-size:11px;color:${TITLE_COLOR};margin-top:6px;">${icons.mapPin(12, o)} ${e.address}</div>` : ""}
+          ${e.address ? `<div style="font-size:11px;color:${TITLE_COLOR};margin-top:6px;">${icons.mapPin(12, o)} ${linked("address", e.address, TITLE_COLOR)}</div>` : ""}
           ${u}
         </td></tr>
       </table>`;
